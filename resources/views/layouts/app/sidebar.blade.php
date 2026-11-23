@@ -16,6 +16,9 @@
                         <flux:sidebar.item icon="truck" :href="route('drive')" :current="request()->routeIs('drive')" wire:navigate>
                             {{ __('Drive') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="identification" :href="route('driver.documents')" :current="request()->routeIs('driver.documents')" wire:navigate>
+                            {{ __('Documents') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                 @else
                     <flux:sidebar.group :heading="__('Rider')" class="grid">

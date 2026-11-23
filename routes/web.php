@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\DriverDocumentController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -11,7 +12,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('ride', 'pages::ride')->name('ride');
     Route::livewire('trips/{trip}', 'pages::trips.show')->name('trips.show');
 
-    Route::livewire('drive', 'pages::drive')->middleware('can:drive')->name('drive');
+    Route::middleware('can:drive')->group(function () {
+        Route::livewire('drive', 'pages::drive')->name('drive');
+        Route::livewire('driver/documents', 'pages::driver.documents')->name('driver.documents');
+        Route::get('driver/documents/{document}', DriverDocumentController::class)->name('driver.documents.show');
+    });
 });
 
 require __DIR__.'/settings.php';
