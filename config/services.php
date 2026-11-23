@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Map tiles. OpenStreetMap's tile server is fine while you build and for light use, if the attribution stays
+    // on the map (its tile usage policy). For a busy production app, use a tile provider with a plan.
+    'map' => [
+        'tile_url' => env('MAP_TILE_URL', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'),
+        'attribution' => env('MAP_ATTRIBUTION', '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'),
+    ],
+
 ];
