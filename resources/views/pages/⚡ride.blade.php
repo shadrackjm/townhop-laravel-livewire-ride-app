@@ -1,8 +1,11 @@
 <?php
 
+use App\Actions\RequestRide;
 use App\Enums\RideType;
+use App\Enums\TripStatus;
 use App\Livewire\Forms\BookingForm;
 use App\Models\Place;
+use App\Models\Trip;
 use App\Services\FareCalculator;
 use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
@@ -11,6 +14,18 @@ use Livewire\Component;
 
 new #[Title('Book a ride')] class extends Component {
     public BookingForm $form;
+
+    public function mount(): void
+    {
+        $this->authorize('create', Trip::class);
+
+        // a rider with a ride on the way goes straight to it
+        $active = auth()->user()->ridesTaken()->whereIn('status', TripStatus::active())->latest()->first();
+
+        if ($active) {
+            $this->redirectRoute('trips.show', $active, navigate: true);
+        }
+    }
 
     #[Computed]
     public function places()
@@ -46,9 +61,19 @@ new #[Title('Book a ride')] class extends Component {
         $this->validateOnly($property);
     }
 
-    public function request(): void
+    public function request(RequestRide $requestRide): void
     {
+        $this->authorize('create', Trip::class);
         $this->form->validate();
+
+        $trip = $requestRide->handle(
+            auth()->user(),
+            $this->places->find($this->form->pickup_place_id),
+            $this->places->find($this->form->dropoff_place_id),
+            RideType::from($this->form->ride_type),
+        );
+
+        $this->redirectRoute('trips.show', $trip, navigate: true);
     }
 };
 ?>
