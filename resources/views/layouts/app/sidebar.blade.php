@@ -11,11 +11,19 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Rider')" class="grid">
-                    <flux:sidebar.item icon="map-pin" :href="route('ride')" :current="request()->routeIs('ride')" wire:navigate>
-                        {{ __('Book a ride') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
+                @can('drive')
+                    <flux:sidebar.group :heading="__('Driver')" class="grid">
+                        <flux:sidebar.item icon="truck" :href="route('drive')" :current="request()->routeIs('drive')" wire:navigate>
+                            {{ __('Drive') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @else
+                    <flux:sidebar.group :heading="__('Rider')" class="grid">
+                        <flux:sidebar.item icon="map-pin" :href="route('ride')" :current="request()->routeIs('ride')" wire:navigate>
+                            {{ __('Book a ride') }}
+                        </flux:sidebar.item>
+                    </flux:sidebar.group>
+                @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />

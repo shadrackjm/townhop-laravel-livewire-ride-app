@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\TripStatus;
 use App\Models\Trip;
 use App\Models\User;
 
@@ -18,5 +19,14 @@ class TripPolicy
     public function view(User $user, Trip $trip): bool
     {
         return $user->id === $trip->rider_id || $user->id === $trip->driver_id;
+    }
+
+    // an approved driver who is online can take a ride that is still waiting
+    public function accept(User $user, Trip $trip): bool
+    {
+        return $user->isDriver()
+            && $user->driverProfile?->isApproved()
+            && $user->driverProfile->is_online
+            && $trip->status === TripStatus::Requested;
     }
 }
