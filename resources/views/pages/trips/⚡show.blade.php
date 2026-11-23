@@ -52,6 +52,8 @@ new #[Title('Your trip')] class extends Component {
         x-data="tripMap(@js([
             'tileUrl' => config('services.map.tile_url'),
             'attribution' => config('services.map.attribution'),
+            'tripId' => $trip->id,
+            'car' => $trip->driver?->driverProfile->only('lat', 'lng'),
             'from' => $trip->pickup->only('name', 'lat', 'lng'),
             'to' => $trip->dropoff->only('name', 'lat', 'lng'),
         ]))">
