@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Trip;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -12,6 +13,13 @@ new #[Title('Your trip')] class extends Component {
         $this->authorize('view', $trip);
 
         $this->trip = $trip->load(['pickup', 'dropoff', 'driver.driverProfile']);
+    }
+
+    // Laravel Echo listens on this trip's private channel; when a driver accepts, the page updates by itself
+    #[On('echo-private:trips.{trip.id},TripAccepted')]
+    public function refreshTrip(): void
+    {
+        $this->trip->refresh()->load(['pickup', 'dropoff', 'driver.driverProfile']);
     }
 };
 ?>

@@ -6,6 +6,7 @@ use App\Models\Trip;
 use App\Support\Geo;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Lazy;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 // #[Lazy]: the page shows first, and this list loads right after it, in its own request
@@ -20,6 +21,14 @@ new #[Lazy] class extends Component {
             ->get()
             ->each(fn (Trip $trip) => $trip->miles_away = round(Geo::miles($me->lat, $me->lng, $trip->pickup->lat, $trip->pickup->lng), 1))
             ->sortBy('miles_away');
+    }
+
+    // a new request, or a request another driver took: load the list again
+    #[On('echo-private:drivers,TripRequested')]
+    #[On('echo-private:drivers,TripAccepted')]
+    public function refreshRequests(): void
+    {
+        unset($this->requests);
     }
 
     public function accept(int $tripId, AcceptTrip $acceptTrip): void

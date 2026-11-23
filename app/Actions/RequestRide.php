@@ -4,6 +4,7 @@ namespace App\Actions;
 
 use App\Enums\RideType;
 use App\Enums\TripStatus;
+use App\Events\TripRequested;
 use App\Models\Place;
 use App\Models\Trip;
 use App\Models\User;
@@ -30,7 +31,7 @@ class RequestRide
 
             $miles = $this->fares->miles($from, $to);
 
-            return $rider->ridesTaken()->create([
+            $trip = $rider->ridesTaken()->create([
                 'ride_type' => $type,
                 'status' => TripStatus::Requested,
                 'pickup_place_id' => $from->id,
@@ -38,6 +39,11 @@ class RequestRide
                 'distance_miles' => $miles,
                 'fare_cents' => $this->fares->fareCents($type, $miles),
             ]);
+
+            // sent after the transaction commits, so drivers never hear about a trip that was rolled back
+            TripRequested::dispatch($trip);
+
+            return $trip;
         });
     }
 }

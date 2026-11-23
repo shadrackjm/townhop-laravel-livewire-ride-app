@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Enums\TripStatus;
+use App\Events\TripAccepted;
 use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +27,8 @@ class AcceptTrip
                 'status' => TripStatus::Accepted,
                 'accepted_at' => now(),
             ]);
+
+            TripAccepted::dispatch($trip);
 
             return $trip;
         });
