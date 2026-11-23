@@ -3,6 +3,8 @@
 use App\Enums\RideType;
 use App\Livewire\Forms\BookingForm;
 use App\Models\Place;
+use App\Services\FareCalculator;
+use Illuminate\Support\Number;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -14,6 +16,28 @@ new #[Title('Book a ride')] class extends Component {
     public function places()
     {
         return Place::orderBy('name')->get(['id', 'name', 'area', 'lat', 'lng']);
+    }
+
+    // the price, worked out again only when the page needs it, and at most once per request
+    #[Computed]
+    public function estimate(): ?array
+    {
+        $from = $this->places->find($this->form->pickup_place_id);
+        $to = $this->places->find($this->form->dropoff_place_id);
+        $type = RideType::tryFrom($this->form->ride_type);
+
+        if (! $from || ! $to || ! $type || $from->is($to)) {
+            return null;
+        }
+
+        $fares = app(FareCalculator::class);
+        $miles = $fares->miles($from, $to);
+
+        return [
+            'miles' => $miles,
+            'minutes' => $fares->minutes($miles),
+            'fare' => Number::currency($fares->fareCents($type, $miles) / 100, 'USD'),
+        ];
     }
 
     // check a field as soon as the rider changes it
@@ -56,6 +80,14 @@ new #[Title('Book a ride')] class extends Component {
                     <flux:radio :value="$type->value" :label="$type->label()" :description="'Up to '.$type->seats().' people'" />
                 @endforeach
             </flux:radio.group>
+
+            @if ($this->estimate)
+                <flux:card class="space-y-1" wire:loading.class="opacity-50">
+                    <flux:text>About {{ $this->estimate['miles'] }} miles · {{ $this->estimate['minutes'] }} min</flux:text>
+                    <flux:heading size="xl">{{ $this->estimate['fare'] }}</flux:heading>
+                    <flux:text class="text-xs">Estimated price. You pay the price you see.</flux:text>
+                </flux:card>
+            @endif
 
             <flux:button type="submit" variant="primary" class="w-full">{{ __('Request ride') }}</flux:button>
         </form>
