@@ -38,6 +38,17 @@ enum TripStatus: string
         return in_array($this, [self::Requested, self::Accepted, self::InProgress]);
     }
 
+    // the rules of a trip's life in one place: which status may come next
+    public function canBecome(self $next): bool
+    {
+        return in_array($next, match ($this) {
+            self::Requested => [self::Accepted, self::Cancelled],
+            self::Accepted => [self::InProgress, self::Cancelled],
+            self::InProgress => [self::Completed],
+            self::Completed, self::Cancelled => [],
+        });
+    }
+
     /** @return list<self> */
     public static function active(): array
     {

@@ -29,4 +29,25 @@ class TripPolicy
             && $user->driverProfile->is_online
             && $trip->status === TripStatus::Requested;
     }
+
+    // the trip's driver starts and completes it
+    public function drive(User $user, Trip $trip): bool
+    {
+        return $user->id === $trip->driver_id;
+    }
+
+    // the rider can cancel until the trip starts
+    public function cancel(User $user, Trip $trip): bool
+    {
+        return $user->id === $trip->rider_id
+            && in_array($trip->status, [TripStatus::Requested, TripStatus::Accepted]);
+    }
+
+    // the rider rates a finished trip, once
+    public function rate(User $user, Trip $trip): bool
+    {
+        return $user->id === $trip->rider_id
+            && $trip->status === TripStatus::Completed
+            && $trip->rating === null;
+    }
 }

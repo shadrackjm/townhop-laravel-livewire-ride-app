@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\UpdateTripStatus;
 use App\Enums\TripStatus;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
@@ -42,6 +43,24 @@ new #[Title('Drive')] class extends Component {
         $this->profile->update(['is_online' => $online]);
     }
 
+    public function startTrip(UpdateTripStatus $updateTripStatus): void
+    {
+        $this->authorize('drive', $this->currentTrip);
+
+        $updateTripStatus->handle($this->currentTrip, TripStatus::InProgress);
+
+        unset($this->currentTrip);
+    }
+
+    public function completeTrip(UpdateTripStatus $updateTripStatus): void
+    {
+        $this->authorize('drive', $this->currentTrip);
+
+        $updateTripStatus->handle($this->currentTrip, TripStatus::Completed);
+
+        unset($this->currentTrip);
+    }
+
     // the requests list tells this page when the driver took a ride
     #[On('trip-accepted')]
     public function refreshTrip(): void
@@ -67,12 +86,21 @@ new #[Title('Drive')] class extends Component {
     <flux:error name="online" />
 
     @if ($this->currentTrip)
-        <flux:card class="space-y-3">
-            <flux:badge color="sky">{{ __('Head to the pickup') }}</flux:badge>
-            <flux:heading size="lg">Pick up {{ $this->currentTrip->rider->name }} at {{ $this->currentTrip->pickup->name }}</flux:heading>
-            <flux:text>
-                Then drive to {{ $this->currentTrip->dropoff->name }} · {{ $this->currentTrip->distance_miles }} miles · {{ $this->currentTrip->fare() }}
-            </flux:text>
+        <flux:card class="space-y-4">
+            @if ($this->currentTrip->status === TripStatus::Accepted)
+                <flux:badge color="sky">{{ __('Head to the pickup') }}</flux:badge>
+                <flux:heading size="lg">Pick up {{ $this->currentTrip->rider->name }} at {{ $this->currentTrip->pickup->name }}</flux:heading>
+                <flux:text>
+                    Then drive to {{ $this->currentTrip->dropoff->name }} · {{ $this->currentTrip->distance_miles }} miles · {{ $this->currentTrip->fare() }}
+                </flux:text>
+                <flux:button variant="primary" wire:click="startTrip">{{ __('Start trip') }}</flux:button>
+            @else
+                <flux:badge color="emerald">{{ __('On the trip') }}</flux:badge>
+                <flux:heading size="lg">Drive {{ $this->currentTrip->rider->name }} to {{ $this->currentTrip->dropoff->name }}</flux:heading>
+                <flux:text>{{ $this->currentTrip->distance_miles }} miles · {{ $this->currentTrip->fare() }}</flux:text>
+                <flux:button variant="primary" wire:click="completeTrip">{{ __('Complete trip') }}</flux:button>
+            @endif
+            <flux:error name="trip" />
         </flux:card>
     @elseif ($online)
         <livewire:open-requests />

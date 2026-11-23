@@ -1,6 +1,9 @@
 <?php
 
+use App\Actions\UpdateTripStatus;
+use App\Enums\TripStatus;
 use App\Models\Trip;
+use Illuminate\Support\Facades\Validator;
 use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -15,11 +18,30 @@ new #[Title('Your trip')] class extends Component {
         $this->trip = $trip->load(['pickup', 'dropoff', 'driver.driverProfile']);
     }
 
-    // Laravel Echo listens on this trip's private channel; when a driver accepts, the page updates by itself
+    // Laravel Echo listens on this trip's private channel; when something happens, the page updates by itself
     #[On('echo-private:trips.{trip.id},TripAccepted')]
+    #[On('echo-private:trips.{trip.id},TripStatusChanged')]
     public function refreshTrip(): void
     {
         $this->trip->refresh()->load(['pickup', 'dropoff', 'driver.driverProfile']);
+    }
+
+    public function cancel(UpdateTripStatus $updateTripStatus): void
+    {
+        $this->authorize('cancel', $this->trip);
+
+        $updateTripStatus->handle($this->trip, TripStatus::Cancelled);
+
+        $this->refreshTrip();
+    }
+
+    public function rate(int $stars): void
+    {
+        $this->authorize('rate', $this->trip);
+
+        Validator::make(['stars' => $stars], ['stars' => ['integer', 'between:1,5']])->validate();
+
+        $this->trip->update(['rating' => $stars]);
     }
 };
 ?>
@@ -40,12 +62,39 @@ new #[Title('Your trip')] class extends Component {
                     <flux:text>{{ $trip->driver->driverProfile->car }} · {{ $trip->driver->driverProfile->plate }}</flux:text>
                 </div>
             </flux:card>
-        @else
+        @elseif ($trip->status === TripStatus::Requested)
             <flux:card class="flex items-center gap-3">
                 <flux:icon.loading class="text-zinc-500" />
                 <flux:text>We are finding a driver near {{ $trip->pickup->name }}.</flux:text>
             </flux:card>
         @endif
+
+        <flux:error name="trip" />
+
+        @can('cancel', $trip)
+            <flux:button variant="danger" class="w-full" wire:click="cancel" wire:confirm="Cancel this ride?">
+                {{ __('Cancel ride') }}
+            </flux:button>
+        @endcan
+
+        @if ($trip->status === TripStatus::Completed)
+            <flux:card class="space-y-3">
+                @if ($trip->rating)
+                    <flux:heading>Thanks! You gave {{ $trip->driver->name }} {{ $trip->rating }} stars.</flux:heading>
+                @else
+                    <flux:heading>How was your ride with {{ $trip->driver->name }}?</flux:heading>
+                    <div class="flex gap-1">
+                        @foreach (range(1, 5) as $stars)
+                            <flux:button variant="ghost" icon="star" wire:click="rate({{ $stars }})" :aria-label="$stars.' stars'" />
+                        @endforeach
+                    </div>
+                @endif
+            </flux:card>
+        @endif
+
+        @unless ($trip->status->isActive())
+            <flux:button :href="route('ride')" wire:navigate class="w-full">{{ __('Book another ride') }}</flux:button>
+        @endunless
     </div>
 
     <div wire:ignore class="flex-1 self-start overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700"
