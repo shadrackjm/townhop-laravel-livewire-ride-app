@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -26,6 +27,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // while we build, a relation that was not eager loaded throws an error instead of quietly running
+        // one extra query per row (the N+1 problem); in production it is switched off
+        Model::preventLazyLoading(! app()->isProduction());
 
         // a Gate for an action that is not about one model: may this user use the driver app?
         Gate::define('drive', fn (User $user) => $user->isDriver());

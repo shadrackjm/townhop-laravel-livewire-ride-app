@@ -25,6 +25,9 @@
                         <flux:sidebar.item icon="map-pin" :href="route('ride')" :current="request()->routeIs('ride')" wire:navigate>
                             {{ __('Book a ride') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="clock" :href="route('trips.index')" :current="request()->routeIs('trips.index')" wire:navigate>
+                            {{ __('My trips') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endcan
             </flux:sidebar.nav>
